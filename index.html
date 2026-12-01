@@ -166,6 +166,7 @@ td.sc .badge{margin-left:0;margin-top:2px;font-size:11px;padding:1px 8px}
 .seg button.on{background:var(--accent);color:#fff}
 .seg button:disabled{opacity:.5}
 body:not([data-cmplay="over"]) .ovonly{display:none!important}
+body[data-cmplay="over"] .splitonly{display:none!important}
 #cmpDrawer .seg{margin:4px 0 8px}
 .cmpsticky{position:sticky;top:0;z-index:20;background:var(--card);padding:6px 0 2px;margin:0 -2px;border-bottom:1px solid #e5e7eb}
 .cmpstage{position:relative;background:#000;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;text-align:center}
@@ -388,6 +389,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
       <select id="cmpSpeed" aria-label="再生の速さ"><option value="1">等速</option><option value="0.5">0.5倍速</option><option value="0.25">0.25倍速</option></select>
       <label class="check" style="min-height:38px"><input type="checkbox" id="cmpLoop" checked>ループ</label>
       </div>
+      <div class="ctrl" style="margin-top:4px"><button class="btn small" id="cmpResetAll" type="button" disabled>↺ 拡大・位置を最初の状態に戻す</button></div>
       <div class="ctrl cmpsave" style="margin-top:4px">
         <button class="btn small primary" id="cmpSaveImg" type="button" disabled>💾 画像で保存</button>
         <button class="btn small primary" id="cmpSaveVid" type="button" disabled>🎬 動画で保存</button>
@@ -400,6 +402,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
     <aside class="cmpdrawer" id="cmpDrawer" aria-label="比べ方の調整">
       <div class="trkttl"><b>調整</b><span class="sub" id="cmpDrawerHint"> なぞる＝動画Bを移動／2本指＝拡大・縮小</span></div>
       <div class="seg" id="cmpLayoutBar2" role="group" aria-label="比べ方"><button type="button" data-layout="over" class="on">重ねる</button><button type="button" data-layout="v">縦に並べる</button><button type="button" data-layout="h">横に並べる</button></div>
+      <label class="check splitonly"><input type="checkbox" id="cmpLabels" checked>「A」「B」の目印を表示する（外すと、保存した画像・動画にも入りません）</label>
       <div class="cmpgrid ovonly">
         <label for="cmpOp">動画Bの濃さ</label><input type="range" id="cmpOp" min="0" max="100" step="1" value="50"><output id="cmpOpV">50%</output>
         <label for="cmpSc">動画Bの大きさ</label><input type="range" id="cmpSc" min="30" max="250" step="1" value="100"><output id="cmpScV">100%</output>
@@ -506,9 +509,11 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
   <!-- ① ファイル -->
   <section class="card" id="fileCard">
     <h2><span class="no">1</span>写真か動画を選ぶ</h2>
-    <div class="sub" style="margin:-2px 0 10px;line-height:1.7">写真（1枚）または動画を選びます。動画は、解析したい区間（最大30秒）をあとから決められます。選んだ写真・動画はこの端末の中だけで処理され、外には送られません。<br>全身が映っていて、カメラが動いていないものが向いています（撮影のコツは右上の「☰」の使い方にあります）。</div>
+    <div class="sub" style="margin:-2px 0 10px">写真や動画は、この端末の中だけで処理されます。</div>
     <input type="file" id="file" accept="image/*,video/*" class="hidden">
-    <label class="btn primary big" for="file">📷 端末から写真・動画を選ぶ</label>
+    <input type="file" id="fileCam" accept="video/*" capture="environment" class="hidden">
+    <label class="btn primary big" for="fileCam">🎥 動画を撮影</label>
+    <label class="btn primary big" for="file" style="margin-top:8px">📷 端末から写真・動画を選ぶ</label>
     <div class="sub" id="fileInfo" style="margin-top:8px"></div>
   </section>
 
@@ -799,7 +804,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
 <footer>
   姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br>
   <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a>（保存状況の確認・取り直し・削除）<br>
-  試作版 v0.32.0
+  試作版 v0.33.0
 </footer>
 
 <!-- ============================================================
@@ -2004,8 +2009,7 @@ function setStageSize(w,h){
   el.stage.style.setProperty('--ar', (state.W/state.H).toFixed(5));
 }
 
-el.file.addEventListener('change', async ()=>{
-  const f = el.file.files && el.file.files[0];
+async function pickedFile(f, input){
   if(!f) return;
   resetAll();
   el.fileInfo.textContent = `${f.name}（${(f.size/1048576).toFixed(1)} MB）を読み込み中…`;
@@ -2022,8 +2026,10 @@ el.file.addEventListener('change', async ()=>{
     el.fileInfo.textContent = 'このファイルは読み込めませんでした（形式が端末で再生できない可能性があります）';
     resetAll();
   }
-  el.file.value='';
-});
+  if(input) input.value='';
+}
+el.file.addEventListener('change', ()=>pickedFile(el.file.files && el.file.files[0], el.file));
+$('fileCam').addEventListener('change', ()=>pickedFile($('fileCam').files && $('fileCam').files[0], $('fileCam')));
 
 function loadImage(f){
   return new Promise((resolve,reject)=>{
@@ -4461,6 +4467,7 @@ function cmpDrawSplit(ctx,W,H){
   });
   ctx.fillStyle='rgba(255,255,255,.85)';                                    // 区切りの線
   if(CMP.layout==='h') ctx.fillRect(W/2-1,0,2,H); else ctx.fillRect(0,H/2-1,W,2);
+  if(!$('cmpLabels').checked) return;
   ctx.font='bold 26px sans-serif'; ctx.textBaseline='top';                   // 「A」「B」の目印
   R.forEach((r,i)=>{ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(r.x+8,r.y+8,36,36); ctx.fillStyle='#fff'; ctx.fillText(i?'B':'A',r.x+17,r.y+11); });
 }
@@ -4520,7 +4527,7 @@ function cmpPlay(){
 }
 function cmpEnable(){
   const both=cmpBoth();
-  for(const x of [CMP.scrub, CMP.prev, CMP.next, CMP.play, CMP.saveImg, CMP.saveVid]) x.disabled=!both || CMP.rec;
+  for(const x of [CMP.scrub, CMP.prev, CMP.next, CMP.play, CMP.saveImg, CMP.saveVid, $('cmpResetAll')]) x.disabled=!both || CMP.rec;
   $('cmpTab').classList.toggle('hidden', !both); if(!both && document.body.dataset.cmp==='adj') cmpPanel(null);
   if(both){ const first=!CMP.bothSeen; CMP.bothSeen=true; cmpRange(); CMP.scrub.min=CMP.tmin; CMP.scrub.max=CMP.tmax; if(first){ setTimeout(cmpToStage,50); } }
   CMP.guide.textContent = both ? (CMP.layout==='over' ? '起点が0秒です。最初は、どちらも動画の最初が起点です（上の「1」で変えられます）。下の再生バーで起点の前後を行き来し、「調整」タブで動画Bの濃さ・大きさ・位置を調整して、動きを見比べてください。' : '起点が0秒です（上の「1」で変えられます）。動画の上をなぞると移動、2本指で拡大・縮小できます（AとBを別々に調整できます）。')
@@ -4569,6 +4576,10 @@ CMP.speed.addEventListener('change',()=>{ const r=+CMP.speed.value; CMP.A.v.play
 function cmpOut(){ CMP.opV.textContent=CMP.op.value+'%'; CMP.scV.textContent=CMP.sc.value+'%'; CMP.dxV.textContent=CMP.dx.value; CMP.dyV.textContent=CMP.dy.value; }
 for(const x of [CMP.op, CMP.sc, CMP.dx, CMP.dy]) x.addEventListener('input',cmpOut);
 CMP.reset.addEventListener('click',()=>{ CMP.sc.value=100; CMP.dx.value=0; CMP.dy.value=0; CMP.flip.checked=false; CMP.view=[{k:1,x:0,y:0},{k:1,x:0,y:0}]; cmpOut(); });
+// 比べる画面の調整（拡大・位置・反転・濃さ・重ね方）を、読み込んだ直後の状態に戻す。起点（始点）と、重ねる／並べるの選択はそのまま
+$('cmpResetAll').addEventListener('click',()=>{
+  CMP.op.value=50; CMP.mode.value='alpha'; CMP.reset.click(); cmpDraw();
+});
 CMP.swap.addEventListener('click',()=>{
   cmpPause();
   const a=CMP.A, b=CMP.B;
@@ -4645,6 +4656,7 @@ function cmpSetLayout(l){
   $('cmpDrawerHint').textContent = l==='over' ? ' なぞる＝動画Bを移動／2本指＝拡大・縮小' : ' 動画の上でなぞる＝移動／2本指＝拡大・縮小（A・Bそれぞれ）';
   cmpSizeCanvas(); cmpDraw(); cmpEnable();
 }
+$('cmpLabels').addEventListener('change',()=>cmpDraw());
 document.querySelectorAll('#cmpLayoutBar button, #cmpLayoutBar2 button').forEach(b=>b.addEventListener('click',()=>cmpSetLayout(b.dataset.layout)));
 // 保存
 CMP.saveImg.addEventListener('click',async()=>{
