@@ -191,6 +191,12 @@ html:has(#cmpMain:not(.hidden)), #cmpMain{overflow-anchor:none}
 header{position:relative}
 header h1,header p{padding-right:48px}
 .menubtn{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.2);color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0}
+.savedlg{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:20px}
+.savedlg.on{display:flex}
+.savedlg .box{background:#fff;border-radius:16px;padding:22px 18px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.savedlg h3{margin:0 0 8px;font-size:18px}
+.savedlg p{margin:0 0 14px;line-height:1.7;font-size:15px}
+.savedlg .btn{width:100%;min-height:52px;font-size:17px;margin-top:8px}
 .tour{position:fixed;inset:0;z-index:60;display:none}
 .tour.on{display:block}
 .tour .ring{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,23,42,.62),0 0 0 4px #fbbf24 inset;transition:all .45s ease;pointer-events:none}
@@ -423,6 +429,12 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
   </section>
 </main>
 
+<div class="savedlg" id="camDlg" role="dialog" aria-modal="true" aria-label="撮影した動画の保存">
+  <div class="box"><h3 id="camDlgTtl">撮影した動画を端末に保存しますか？</h3>
+    <p id="camDlgTxt">「ビデオを保存」を選ぶと、カメラロールに残ります。</p>
+    <button class="btn primary" id="camDlgSave" type="button">💾 保存する</button>
+    <button class="btn" id="camDlgSkip" type="button">保存せずに進む</button></div>
+</div>
 <div class="tour" id="tour" role="dialog" aria-label="使い方のご案内">
   <div class="ring" id="tourRing"></div><div class="hand" id="tourHand">👆</div>
   <div class="cap"><div class="dots" id="tourDots"><i></i><i></i><i></i></div><b id="tourTtl"></b><p id="tourTxt"></p>
@@ -514,6 +526,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
     <input type="file" id="fileCam" accept="video/*" capture="environment" class="hidden">
     <label class="btn primary big" for="fileCam">🎥 動画を撮影</label>
     <label class="btn primary big" for="file" style="margin-top:8px">📷 端末から写真・動画を選ぶ</label>
+    <button class="btn big hidden" id="camSaveBtn" type="button" style="margin-top:8px">💾 撮影した動画を端末に保存</button>
     <div class="sub" id="fileInfo" style="margin-top:8px"></div>
   </section>
 
@@ -804,7 +817,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
 <footer>
   姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br>
   <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a>（保存状況の確認・取り直し・削除）<br>
-  試作版 v0.33.0
+  試作版 v0.33.1
 </footer>
 
 <!-- ============================================================
@@ -2009,8 +2022,31 @@ function setStageSize(w,h){
   el.stage.style.setProperty('--ar', (state.W/state.H).toFixed(5));
 }
 
-async function pickedFile(f, input){
+// ---- 撮影した動画の保存（カメラロールへ）----
+const CAM={file:null, unsaved:false};
+function camName(f){ const ext=(f.type.split('/')[1]||'mp4').replace('quicktime','mov'); const d=new Date(), z=n=>String(n).padStart(2,'0'); return `motion_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${ext}`; }
+async function camSave(){                                 // 共有メニュー→「ビデオを保存」。使えない端末ではダウンロード
+  const f=CAM.file; if(!f) return false;
+  const file=new File([f], camName(f), {type:f.type||'video/mp4'});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); CAM.unsaved=false; }
+    else{ const u=URL.createObjectURL(file), a=document.createElement('a'); a.href=u; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); CAM.unsaved=false; }
+  }catch(e){ if(e && e.name==='AbortError') return false; console.error(e); return false; }   // 共有を閉じただけ＝まだ未保存
+  $('camSaveBtn').classList.add('hidden'); return true;
+}
+function camAsk(ttl,txt){                                 // 画面中央の確認。true＝保存した／false＝保存せず進む
+  return new Promise(res=>{
+    const dlg=$('camDlg'); $('camDlgTtl').textContent=ttl; $('camDlgTxt').textContent=txt; dlg.classList.add('on');
+    const done=v=>{ dlg.classList.remove('on'); $('camDlgSave').onclick=null; $('camDlgSkip').onclick=null; res(v); };
+    $('camDlgSave').onclick=async()=>{ if(await camSave()) done(true); };   // 保存できなければ閉じず、もう一度押せる
+    $('camDlgSkip').onclick=()=>done(false);
+  });
+}
+$('camSaveBtn').addEventListener('click',camSave);
+async function pickedFile(f, input, fromCam){
   if(!f) return;
+  if(CAM.unsaved && CAM.file){ await camAsk('前の動画は保存していません','撮影した前の動画を、端末に保存しますか？'); CAM.unsaved=false; $('camSaveBtn').classList.add('hidden'); }
+  if(fromCam){ CAM.file=f; CAM.unsaved=true; } else { CAM.file=null; CAM.unsaved=false; $('camSaveBtn').classList.add('hidden'); }
   resetAll();
   el.fileInfo.textContent = `${f.name}（${(f.size/1048576).toFixed(1)} MB）を読み込み中…`;
   const isVideo = f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name);
@@ -2029,7 +2065,10 @@ async function pickedFile(f, input){
   if(input) input.value='';
 }
 el.file.addEventListener('change', ()=>pickedFile(el.file.files && el.file.files[0], el.file));
-$('fileCam').addEventListener('change', ()=>pickedFile($('fileCam').files && $('fileCam').files[0], $('fileCam')));
+$('fileCam').addEventListener('change', async ()=>{
+  const f=$('fileCam').files && $('fileCam').files[0]; await pickedFile(f, $('fileCam'), true);
+  if(f && CAM.file===f && CAM.unsaved){ $('camSaveBtn').classList.remove('hidden'); await camAsk('撮影した動画を端末に保存しますか？','「保存する」を押し、表示される画面で「ビデオを保存」を選ぶと、カメラロールに残ります。'); }
+});
 
 function loadImage(f){
   return new Promise((resolve,reject)=>{
