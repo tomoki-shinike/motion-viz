@@ -270,6 +270,14 @@ body.saveopen #shootTab, body.shootopen #saveTab, body.shootopen #shootTab, body
 .cmpdrawer .row{gap:6px 10px;margin-top:6px}
 .cmpdrawer{position:fixed;left:0;top:var(--cmpTop,200px);bottom:0;width:min(340px,86vw);z-index:30;background:var(--card);border-right:1px solid #cbd5e1;box-shadow:4px 0 14px rgba(0,0,0,.18);padding:8px 12px 12px;overflow-y:auto;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden}
 #cmpSpacer{height:0}
+@media (max-width:999px){   /* スマホ「重ねる」：スクロールなしで1画面に収める */
+  body[data-cmplay="over"] .cmpadj .cmpgrid input[type=range]{height:22px}
+  body[data-cmplay="over"] .cmpadj .cmpgrid{margin-top:0}
+  body[data-cmplay="over"] .cmpadj .row{margin-top:2px;gap:0 12px}
+  body[data-cmplay="over"] .cmpadj .row .check{padding:2px 0;min-height:0}
+  body[data-cmplay="over"] #cmpDrawerHint{margin:2px 0 0!important}
+  body[data-cmplay="over"] .cmpadj .cmpsave{margin-top:4px!important}
+}
 @media (max-width:999px){ body.cmpopen #cmpSpacer{height:45vh} }   /* スマホ：調整パネルを開いたときだけ、重ねた画面を上に固定できるよう下に余白を足す */
 /* パソコンなど広い画面：重ねた画面を横いっぱいに使う（動画を選ぶ・調整はつまみタブから） */
 @media (min-width:1000px){
@@ -866,7 +874,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
 <footer>
   <span class="disc">姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br></span>
   <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a><span class="disc">（保存状況の確認・取り直し・削除）</span><br class="disc">
-  <span class="ver">試作版 v0.35.9</span>
+  <span class="ver">試作版 v0.35.10</span>
 </footer>
 
 <!-- ============================================================
@@ -4648,7 +4656,7 @@ function cmpEnable(){
   $('cmpSaveImg2').disabled=$('cmpSaveVid2').disabled=!both || CMP.rec;
   if(CMP.show){ $('saveTab').classList.toggle('hidden', !both); if(!both) saveDrawer(false); }
   if(both){ const first=!CMP.bothSeen; CMP.bothSeen=true; cmpRange(); CMP.scrub.min=CMP.tmin; CMP.scrub.max=CMP.tmax; if(first){ setTimeout(cmpToStage,50); } }
-  CMP.guide.textContent = both ? (CMP.layout==='over' ? '起点が0秒です。最初は、どちらも動画の最初が起点です（上の「1」で変えられます）。下の再生バーで起点の前後を行き来し、下の項目で動画Bの濃さ・大きさ・位置を調整して、動きを見比べてください。' : '起点が0秒です（上の「1」で変えられます）。動画の上をなぞると移動、2本指で拡大・縮小できます（AとBを別々に調整できます）。')
+  CMP.guide.textContent = both ? (CMP.layout==='over' ? '起点が0秒です（上の「1」で変えられます）。下の項目で動画Bを調整して見比べます。' : '起点が0秒です（上の「1」で変えられます）。動画の上をなぞると移動、2本指で拡大・縮小できます（AとBを別々に調整できます）。')
     : '上の「1」で動画Aと動画Bを選んでください。選ぶと、ここに表示されます。';
 }
 function cmpSlotInfo(S, name){
