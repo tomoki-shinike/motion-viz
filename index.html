@@ -167,7 +167,6 @@ td.sc .badge{margin-left:0;margin-top:2px;font-size:11px;padding:1px 8px}
 .seg button:disabled{opacity:.5}
 body:not([data-cmplay="over"]) .ovonly{display:none!important}
 body[data-cmplay="over"] .splitonly{display:none!important}
-#cmpDrawer .seg{margin:4px 0 8px}
 .cmpsticky{position:sticky;top:0;z-index:20;background:var(--card);padding:6px 0 2px;margin:0 -2px;border-bottom:1px solid #e5e7eb}
 .cmpstage{position:relative;background:#000;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;text-align:center}
 .cmpstage canvas{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:30vh}
@@ -219,9 +218,13 @@ body.manualopen .manual{transform:none;visibility:visible}
 .sidedrawer .sdhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 body.shootopen #shootDrawer{transform:none;visibility:visible}
 body.shootopen #shootTab, body.saveopen #saveTab{transform:translateX(min(380px,90vw))}
-body.saveopen #saveDrawer{transform:none;visibility:visible}
+body.saveopen:not(.cmpmode) #saveDrawer, body.saveopen.cmpmode #cmpSaveDrawer{transform:none;visibility:visible}
+#saveTab{background:#be123c;border-color:#be123c}
+.cmpadj .cmpgrid{gap:2px 8px;margin-top:4px}
+.cmpadj .cmpgrid input[type=range]{height:30px}
+.cmpadj .trkgrid{margin-top:4px}
+.cmpadj .row{margin-top:6px}
 body.saveopen #shootTab, body.shootopen #saveTab{visibility:hidden}   /* 片方を開いている間は、もう片方のタブは隠す（重なり防止） */
-body.cmpopen #cmpTab{transform:translateX(min(340px,86vw))}
 /* 区間を決めるバー：開始・終了の丸をドラッグ。バーの空いたところをタップ＝そこを開始に。なぞる＝動画を動かす（オレンジの線が今の位置） */
 .rbar{position:relative;height:46px;margin-top:6px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .rbar .rtrack{position:absolute;left:14px;right:14px;top:19px;height:8px;background:#e5e7eb;border-radius:4px}
@@ -246,8 +249,6 @@ body.cmpopen #cmpTab{transform:translateX(min(340px,86vw))}
   .cmpstage canvas{max-height:62vh}
   /* 調整パネルは「撮影方法」と同じ大きさ（画面の高さいっぱい）。開くと、重ねた画面が隠れないよう左へ寄せる */
   .cmpdrawer{top:0;width:min(380px,90vw)}
-  body.cmpopen #cmpTab{transform:translateX(min(380px,90vw))}
-  #cmpTab{--tabTop:218px!important}
   body.cmpopen #cmpMain{padding-left:calc(380px + 20px)}
 }
 body[data-cmp=adj] #cmpDrawer{transform:none;visibility:visible}
@@ -395,19 +396,12 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
       <select id="cmpSpeed" aria-label="再生の速さ"><option value="1">等速</option><option value="0.5">0.5倍速</option><option value="0.25">0.25倍速</option></select>
       <label class="check" style="min-height:38px"><input type="checkbox" id="cmpLoop" checked>ループ</label>
       </div>
-      <div class="ctrl" style="margin-top:4px"><button class="btn small" id="cmpResetAll" type="button" disabled>↺ 拡大・位置を最初の状態に戻す</button></div>
-      <div class="ctrl cmpsave" style="margin-top:4px">
-        <button class="btn small primary" id="cmpSaveImg" type="button" disabled>💾 画像で保存</button>
-        <button class="btn small primary" id="cmpSaveVid" type="button" disabled>🎬 動画で保存</button>
-        <button class="btn small hidden" id="cmpRecCancel" type="button">録画を中止</button>
-      </div>
+      <div class="ctrl" style="margin-top:2px"><button class="btn small hidden" id="cmpRecCancel" type="button">録画を中止</button></div>
       <div class="sub" id="cmpSaveInfo"></div>
     </div>
 
-    <button type="button" class="sidetab hidden" id="cmpTab" style="--tabTop:calc(var(--cmpTop,200px) + 8px)" aria-expanded="false" aria-controls="cmpDrawer"><span>調</span><span>整</span></button>
-    <aside class="cmpdrawer" id="cmpDrawer" aria-label="比べ方の調整">
-      <div class="trkttl"><b>調整</b><span class="sub" id="cmpDrawerHint"> なぞる＝動画Bを移動／2本指＝拡大・縮小</span></div>
-      <div class="seg" id="cmpLayoutBar2" role="group" aria-label="比べ方"><button type="button" data-layout="over" class="on">重ねる</button><button type="button" data-layout="v">縦に並べる</button><button type="button" data-layout="h">横に並べる</button></div>
+    <div class="cmpadj" id="cmpAdj">
+      <div class="sub" id="cmpDrawerHint" style="margin:6px 0 4px"> なぞる＝動画Bを移動／2本指＝拡大・縮小</div>
       <label class="check splitonly"><input type="checkbox" id="cmpLabels" checked>「A」「B」の目印を表示する（外すと、保存した画像・動画にも入りません）</label>
       <div class="cmpgrid ovonly">
         <label for="cmpOp">動画Bの濃さ</label><input type="range" id="cmpOp" min="0" max="100" step="1" value="50"><output id="cmpOpV">50%</output>
@@ -419,13 +413,16 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
         <label for="cmpMode">重ね方</label>
         <select id="cmpMode"><option value="alpha" selected>ふつうに重ねる（濃さで調整）</option><option value="diff">違いを強調する（同じところは黒くなる）</option></select>
       </div>
-      <div class="row" style="gap:12px">
+      <div class="row" style="gap:8px 12px">
         <label class="check"><input type="checkbox" id="cmpFlip">動画Bを左右反転する</label>
-        <button class="btn small" id="cmpReset" type="button">大きさ・位置をリセット</button>
         <button class="btn small" id="cmpSwap" type="button">AとBを入れ替える</button>
+        <button class="btn small" id="cmpReset" type="button" disabled>↺ 拡大・位置を最初の状態に戻す</button>
       </div>
-    </aside>
-  <div id="cmpSpacer" aria-hidden="true"></div>
+      <div class="ctrl cmpsave" style="margin-top:8px">
+        <button class="btn small primary" id="cmpSaveImg" type="button" disabled>💾 画像で保存</button>
+        <button class="btn small primary" id="cmpSaveVid" type="button" disabled>🎬 動画で保存</button>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -484,7 +481,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
     <li>顔が分かる動画を保存・共有するときは、ご本人の同意と取り扱いにご注意ください。複数人の動画では、対象者以外の顔は隠せません。</li></ul></details>
   <details><summary>⑧ 2つの動画を比べる</summary><ul>
     <li>動画Aが土台、動画Bが上に重なります。それぞれ「この場面を起点にする」で、比べたい瞬間（足が着く瞬間など）をそろえます。</li>
-    <li>左端の「調整」タブ：Bの濃さ・大きさ・位置などを調整します。</li>
+    <li>「比べて確認する」の枠の中：Bの濃さ・大きさ・位置などを調整します。「保存」は左端のタブからも開けます。</li>
     <li>重ねた画面の上で、1本指でなぞるとBが動き、2本指で広げる／狭めると大きさが変わります（パソコンはホイール）。</li>
     <li>解析で保存した「背景を黒にした動画」を重ねると、動きだけを比べられます。</li>
     <li>動画の保存は、起点（0秒）から最後までを、実際の再生と同じ時間をかけて録画します。録画中は画面を切り替えないでください。</li></ul></details>
@@ -740,35 +737,6 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
     <div class="note warn" id="v3Note" style="margin:0"></div>
   </section>
 </div><!-- /col-right -->
-  <button type="button" class="sidetab hidden" id="saveTab" style="--tabTop:326px" aria-expanded="false" aria-controls="saveDrawer"><span>保</span><span>存</span></button>
-  <aside class="sidedrawer" id="saveDrawer" aria-label="結果の保存">
-    <div class="sdhead"><h2 style="margin:0">結果を保存する</h2><button class="btn small" id="saveClose" type="button">閉じる ✕</button></div>
-    <div class="savesec">
-      <div class="lab sub" style="font-weight:700;margin-bottom:4px">① 今の画面を画像で保存</div>
-      <label class="check"><input type="checkbox" id="optMask" checked>顔を隠して保存する（個人情報の保護）</label>
-      <label class="check" id="optGraphRow"><input type="checkbox" id="optGraph" checked>角度のグラフも一緒に保存する</label>
-      <button class="btn primary big" id="saveBtn" type="button" style="margin-top:6px">💾 今の画面を画像で保存</button>
-    </div>
-    <div class="savesec">
-      <div id="recBox" class="hidden">
-        <div class="lab sub" style="font-weight:700;margin-bottom:4px">② 動画として保存</div>
-        <div class="trkgrid" style="margin-bottom:6px">
-          <label for="recRange">保存する範囲</label>
-          <select id="recRange"><option value="loop" selected>繰り返し再生の範囲</option><option value="all">解析した区間ぜんぶ</option></select>
-        </div>
-        <label class="check"><input type="checkbox" id="recWith3d" checked>3Dのスティックピクチャーも横に並べる</label>
-        <label class="check"><input type="checkbox" id="recBlack">背景を黒にして、スティックピクチャーだけを保存する（動画を比べるとき向け）</label>
-        <button class="btn primary big" id="recBtn" type="button" style="margin-top:6px">🎬 スティックピクチャー付きの動画を保存</button>
-        <button class="btn big hidden" id="recCancel" type="button" style="margin-top:6px">録画を中止</button>
-        <div class="sub" id="recInfo" style="margin-top:4px"></div>
-      </div>
-
-    </div>
-    <div class="savesec" id="saveV3Row">
-      <div class="lab sub" style="font-weight:700;margin-bottom:4px">③ 3D表示を画像で保存</div>
-    <button class="btn primary big" id="v3Save" type="button" style="margin-top:2px">💾 この3D表示を画像で保存</button>
-    </div>
-  </aside>
   <button type="button" class="sidetab" id="shootTab" style="--tabTop:218px" aria-expanded="false" aria-controls="shootDrawer"><span>撮</span><span>影</span><span>方</span><span>法</span></button>
   <aside class="sidedrawer" id="shootDrawer" aria-label="撮影方法の設定">
     <div class="sdhead"><h2 style="margin:0">撮影方法</h2><button class="btn small" id="shootClose" type="button">閉じる ✕</button></div>
@@ -814,10 +782,45 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
     <div class="sub">※ 左右・体の向きの設定は、解析のあとでも変更できます（やり直し不要）。</div>
   </aside>
 </main>
+  <button type="button" class="sidetab hidden" id="saveTab" style="--tabTop:326px" aria-expanded="false" aria-controls="saveDrawer"><span>保</span><span>存</span></button>
+  <aside class="sidedrawer" id="saveDrawer" aria-label="結果の保存">
+    <div class="sdhead"><h2 style="margin:0">結果を保存する</h2><button class="btn small" id="saveClose" type="button">閉じる ✕</button></div>
+    <div class="savesec">
+      <div class="lab sub" style="font-weight:700;margin-bottom:4px">① 今の画面を画像で保存</div>
+      <label class="check"><input type="checkbox" id="optMask" checked>顔を隠して保存する（個人情報の保護）</label>
+      <label class="check" id="optGraphRow"><input type="checkbox" id="optGraph" checked>角度のグラフも一緒に保存する</label>
+      <button class="btn primary big" id="saveBtn" type="button" style="margin-top:6px">💾 今の画面を画像で保存</button>
+    </div>
+    <div class="savesec">
+      <div id="recBox" class="hidden">
+        <div class="lab sub" style="font-weight:700;margin-bottom:4px">② 動画として保存</div>
+        <div class="trkgrid" style="margin-bottom:6px">
+          <label for="recRange">保存する範囲</label>
+          <select id="recRange"><option value="loop" selected>繰り返し再生の範囲</option><option value="all">解析した区間ぜんぶ</option></select>
+        </div>
+        <label class="check"><input type="checkbox" id="recWith3d">3Dのスティックピクチャーも横に並べる</label>
+        <label class="check"><input type="checkbox" id="recBlack">背景を黒にして、スティックピクチャーだけを保存する（動画を比べるとき向け）</label>
+        <button class="btn primary big" id="recBtn" type="button" style="margin-top:6px">🎬 スティックピクチャー付きの動画を保存</button>
+        <button class="btn big hidden" id="recCancel" type="button" style="margin-top:6px">録画を中止</button>
+        <div class="sub" id="recInfo" style="margin-top:4px"></div>
+      </div>
+
+    </div>
+    <div class="savesec" id="saveV3Row">
+      <div class="lab sub" style="font-weight:700;margin-bottom:4px">③ 3D表示を画像で保存</div>
+    <button class="btn primary big" id="v3Save" type="button" style="margin-top:2px">💾 この3D表示を画像で保存</button>
+    </div>
+  </aside>
+  <aside class="sidedrawer" id="cmpSaveDrawer" aria-label="比べた結果の保存">
+    <div class="sdhead"><h2 style="margin:0">結果を保存する</h2><button class="btn small" id="cmpSaveClose" type="button">閉じる ✕</button></div>
+    <div class="savesec"><button class="btn primary big" id="cmpSaveImg2" type="button">💾 今の画面を画像で保存</button></div>
+    <div class="savesec"><button class="btn primary big" id="cmpSaveVid2" type="button">🎬 比べた動画を保存</button></div>
+  </aside>
+
 <footer>
   姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br>
   <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a>（保存状況の確認・取り直し・削除）<br>
-  試作版 v0.33.1
+  試作版 v0.34.0
 </footer>
 
 <!-- ============================================================
@@ -2410,7 +2413,7 @@ const TOUR={i:0,timer:null,
   steps:[
     {sel:'#menuBtn',tap:true,ttl:'使い方は、ここにまとめました',txt:'右上の「☰」を押すと、使い方マニュアルが開きます。画面の中の説明は少なくしてあるので、迷ったらここを見てください。'},
     {sel:'#manual',open:true,ttl:'知りたい項目をタップ',txt:'撮影のコツ・区間の決め方・保存のしかた・2つの動画を比べる方法などが、項目ごとにまとまっています。タップで開閉できます。'},
-    {sel:'#shootTab',ttl:'左端のタブも使います',txt:'「撮影方法」（解析のあとは「保存」、動画を比べるときは「調整」）は、左端のタブから開きます。親指で押しやすい位置です。'}],
+    {sel:'#shootTab',ttl:'左端のタブも使います',txt:'「撮影方法」（解析のあと、動画を比べるときは「保存」）は、左端のタブから開きます。親指で押しやすい位置です。'}],
   show(i){
     const T=TOUR, st=T.steps[i]; T.i=i; clearTimeout(T.timer);
     manualToggle(!!st.open);
@@ -2446,6 +2449,9 @@ function saveDrawer(open){
 }
 $('saveTab').addEventListener('click',()=>saveDrawer(!document.body.classList.contains('saveopen')));
 $('saveClose').addEventListener('click',()=>saveDrawer(false));
+$('cmpSaveClose').addEventListener('click',()=>saveDrawer(false));
+$('cmpSaveImg2').addEventListener('click',()=>{ saveDrawer(false); CMP.saveImg.click(); });
+$('cmpSaveVid2').addEventListener('click',()=>{ saveDrawer(false); CMP.saveVid.click(); });
 $('shootTab').addEventListener('click',()=>shootDrawer(!document.body.classList.contains('shootopen')));
 $('shootClose').addEventListener('click',()=>shootDrawer(false));
 function shootSummary(){
@@ -4141,15 +4147,28 @@ function recMime(){
   }
   return null;
 }
+// 共有メニュー（「ビデオを保存」「画像を保存」が出る画面）を、ボタンをもう一度押してもらって開く。
+// 録画のあとは「押した直後」ではなくなり、iPhoneが共有メニューを開かせてくれないため、完成を知らせる画面の中の押下で開く
+function dlAnchor(file){ const u=URL.createObjectURL(file), a=document.createElement('a'); a.href=u; a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); }
+function shareDialog(file, ttl, txt){
+  return new Promise(res=>{
+    const dlg=$('camDlg'); $('camDlgTtl').textContent=ttl; $('camDlgTxt').textContent=txt;
+    const sv=$('camDlgSave'), sk=$('camDlgSkip'), old=[sv.textContent, sk.textContent]; sv.textContent='💾 カメラロールに保存'; sk.textContent='閉じる'; dlg.classList.add('on');
+    const done=()=>{ dlg.classList.remove('on'); sv.onclick=null; sk.onclick=null; sv.textContent=old[0]; sk.textContent=old[1]; res(); };
+    sv.onclick=async()=>{
+      try{ await navigator.share({files:[file]}); done(); }
+      catch(e){ if(e && e.name==='AbortError') return; dlAnchor(file); done(); }   // 閉じただけなら画面を残す。使えなければダウンロード
+    };
+    sk.onclick=done;
+  });
+}
 async function saveBlobFile(blob, name){
   const file=new File([blob], name, {type:blob.type});
   const touch=window.matchMedia && matchMedia('(pointer:coarse)').matches;
   if(touch && navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file]}); return; }
-    catch(e){ if(e && e.name==='AbortError') return; }
+    await shareDialog(file,'動画ができました','下の「カメラロールに保存」を押し、表示される画面で「ビデオを保存」を選んでください。'); return;
   }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+  dlAnchor(file);
 }
 async function recordVideo(){
   if(REC.busy || !state.isVideo || !state.media || state.phase!=='review') return;
@@ -4240,10 +4259,9 @@ async function saveCanvas(cv, name){
   const touch=window.matchMedia && matchMedia('(pointer:coarse)').matches;
   if(touch && navigator.canShare && navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file]}); return; }
-    catch(e){ if(e && e.name==='AbortError') return; }     // 共有をやめた場合は何もしない。それ以外はダウンロードへ
+    catch(e){ if(e && e.name==='AbortError') return; await shareDialog(file,'画像ができました','下の「カメラロールに保存」を押し、表示される画面で「画像を保存」を選んでください。'); return; }
   }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  dlAnchor(file);
 }
 
 // ===== 3D（スティックピクチャー） =====
@@ -4566,10 +4584,11 @@ function cmpPlay(){
 }
 function cmpEnable(){
   const both=cmpBoth();
-  for(const x of [CMP.scrub, CMP.prev, CMP.next, CMP.play, CMP.saveImg, CMP.saveVid, $('cmpResetAll')]) x.disabled=!both || CMP.rec;
-  $('cmpTab').classList.toggle('hidden', !both); if(!both && document.body.dataset.cmp==='adj') cmpPanel(null);
+  for(const x of [CMP.scrub, CMP.prev, CMP.next, CMP.play, CMP.saveImg, CMP.saveVid, CMP.reset]) x.disabled=!both || CMP.rec;
+  $('cmpSaveImg2').disabled=$('cmpSaveVid2').disabled=!both || CMP.rec;
+  if(CMP.show){ $('saveTab').classList.toggle('hidden', !both); if(!both) saveDrawer(false); }
   if(both){ const first=!CMP.bothSeen; CMP.bothSeen=true; cmpRange(); CMP.scrub.min=CMP.tmin; CMP.scrub.max=CMP.tmax; if(first){ setTimeout(cmpToStage,50); } }
-  CMP.guide.textContent = both ? (CMP.layout==='over' ? '起点が0秒です。最初は、どちらも動画の最初が起点です（上の「1」で変えられます）。下の再生バーで起点の前後を行き来し、「調整」タブで動画Bの濃さ・大きさ・位置を調整して、動きを見比べてください。' : '起点が0秒です（上の「1」で変えられます）。動画の上をなぞると移動、2本指で拡大・縮小できます（AとBを別々に調整できます）。')
+  CMP.guide.textContent = both ? (CMP.layout==='over' ? '起点が0秒です。最初は、どちらも動画の最初が起点です（上の「1」で変えられます）。下の再生バーで起点の前後を行き来し、下の項目で動画Bの濃さ・大きさ・位置を調整して、動きを見比べてください。' : '起点が0秒です（上の「1」で変えられます）。動画の上をなぞると移動、2本指で拡大・縮小できます（AとBを別々に調整できます）。')
     : '上の「1」で動画Aと動画Bを選んでください。選ぶと、ここに表示されます。';
 }
 function cmpSlotInfo(S, name){
@@ -4614,11 +4633,9 @@ CMP.play.addEventListener('click',()=>{ CMP.playing ? cmpPause() : cmpPlay(); })
 CMP.speed.addEventListener('change',()=>{ const r=+CMP.speed.value; CMP.A.v.playbackRate=r; CMP.B.v.playbackRate=r; });
 function cmpOut(){ CMP.opV.textContent=CMP.op.value+'%'; CMP.scV.textContent=CMP.sc.value+'%'; CMP.dxV.textContent=CMP.dx.value; CMP.dyV.textContent=CMP.dy.value; }
 for(const x of [CMP.op, CMP.sc, CMP.dx, CMP.dy]) x.addEventListener('input',cmpOut);
-CMP.reset.addEventListener('click',()=>{ CMP.sc.value=100; CMP.dx.value=0; CMP.dy.value=0; CMP.flip.checked=false; CMP.view=[{k:1,x:0,y:0},{k:1,x:0,y:0}]; cmpOut(); });
-// 比べる画面の調整（拡大・位置・反転・濃さ・重ね方）を、読み込んだ直後の状態に戻す。起点（始点）と、重ねる／並べるの選択はそのまま
-$('cmpResetAll').addEventListener('click',()=>{
-  CMP.op.value=50; CMP.mode.value='alpha'; CMP.reset.click(); cmpDraw();
-});
+// 調整（拡大・位置・反転・濃さ・重ね方）を、読み込んだ直後の状態に戻す。起点（始点）と、重ねる／並べるの選択はそのまま
+CMP.reset.addEventListener('click',()=>{ CMP.sc.value=100; CMP.dx.value=0; CMP.dy.value=0; CMP.op.value=50; CMP.mode.value='alpha'; CMP.flip.checked=false; CMP.view=[{k:1,x:0,y:0},{k:1,x:0,y:0}]; cmpOut(); cmpDraw(); });
+
 CMP.swap.addEventListener('click',()=>{
   cmpPause();
   const a=CMP.A, b=CMP.B;
@@ -4758,19 +4775,18 @@ function cmpDrawerPos(){
 function cmpPanel(which){                                   // 'adj'＝調整、null＝閉じる
   const b=document.body; if(which) b.dataset.cmp=which; else delete b.dataset.cmp;
   b.classList.toggle('cmpopen', !!which);
-  $('cmpTab').setAttribute('aria-expanded', which==='adj'?'true':'false');
   if(which) cmpToStage();
   cmpDrawerPos();
 }
 function cmpDrawer(open){ cmpPanel(open?'adj':null); }
-$('cmpTab').addEventListener('click',()=>cmpPanel(document.body.dataset.cmp==='adj' ? null : 'adj'));
 for(const ev of ['scroll','resize']) window.addEventListener(ev, ()=>{ if(CMP.show) cmpDrawerPos(); }, {passive:true});
 new ResizeObserver(()=>cmpDrawerPos()).observe(document.querySelector('.cmpsticky'));
 function setMode(m){
   const cmp=m==='cmp';
   $('anaMain').classList.toggle('hidden', cmp); $('cmpMain').classList.toggle('hidden', !cmp);
   $('modeAna').classList.toggle('on', !cmp); $('modeCmp').classList.toggle('on', cmp);
-  CMP.show=cmp; cmpPanel(null); if(cmp){ shootDrawer(false); saveDrawer(false); }
+  CMP.show=cmp; document.body.classList.toggle('cmpmode',cmp); saveDrawer(false); shootDrawer(false);
+  $('saveTab').classList.toggle('hidden', cmp ? !cmpBoth() : el.resultCard.classList.contains('hidden'));
   if(cmp){ if(state.media && state.isVideo) state.media.pause(); cmpEnable(); cmpStart(); }
   else{ cmpPause(); }
   window.scrollTo({top:0});
@@ -4779,7 +4795,7 @@ $('modeAna').addEventListener('click',()=>setMode('ana'));
 $('modeCmp').addEventListener('click',()=>setMode('cmp'));
 cmpOut();
 
-window.__app = {trkPull, TOUR, CMP, setMode, REC, loopRange, state, el, engine, V3, NET, TRK, trk, trkMatch, trkMakeTpl, trkFit, rootMotion, estimateDepth};
+window.__app = {trkPull, TOUR, CMP, setMode, REC, loopRange, state, el, engine, V3, NET, TRK, trk, trkMatch, trkMakeTpl, trkFit, rootMotion, estimateDepth, saveBlobFile};
 </script>
 </body>
 </html>
