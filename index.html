@@ -276,7 +276,9 @@ body.saveopen #shootTab, body.shootopen #saveTab, body.shootopen #shootTab, body
   body[data-cmplay="over"] .cmpadj .row{margin-top:2px;gap:0 12px}
   body[data-cmplay="over"] .cmpadj .row .check{padding:2px 0;min-height:0}
   body[data-cmplay="over"] #cmpDrawerHint{margin:2px 0 0!important}
-  body[data-cmplay="over"] .cmpadj .cmpsave{margin-top:4px!important}
+  body[data-cmplay="over"] .cmpadj .cmpsave{margin-top:6px!important}
+  body[data-cmplay="over"] .cmpsticky{max-height:100vh;overflow-y:auto}   /* 重ねる：調整の項目も一緒に画面上部へ固定 */
+  .cmpadj .cmpsave .btn{min-height:50px;font-size:17px;font-weight:700}
 }
 @media (max-width:999px){ body.cmpopen #cmpSpacer{height:45vh} }   /* スマホ：調整パネルを開いたときだけ、重ねた画面を上に固定できるよう下に余白を足す */
 /* パソコンなど広い画面：重ねた画面を横いっぱいに使う（動画を選ぶ・調整はつまみタブから） */
@@ -874,7 +876,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
 <footer>
   <span class="disc">姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br></span>
   <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a><span class="disc">（保存状況の確認・取り直し・削除）</span><br class="disc">
-  <span class="ver">試作版 v0.35.10</span>
+  <span class="ver">試作版 v0.35.11</span>
 </footer>
 
 <!-- ============================================================
@@ -4776,7 +4778,7 @@ CMP.stage.addEventListener('wheel',e=>{
 // 比べ方（重ねる／縦に並べる／横に並べる）の切り替え
 function cmpSetLayout(l){
   if(CMP.rec || CMP.layout===l) return;
-  CMP.layout=l; document.body.dataset.cmplay=l;
+  CMP.layout=l; document.body.dataset.cmplay=l; cmpAdjLayout();
   document.querySelectorAll('#cmpLayoutBar button, #cmpLayoutBar2 button').forEach(b=>b.classList.toggle('on', b.dataset.layout===l));
   $('cmpDrawerHint').textContent = l==='over' ? ' なぞる＝動画Bを移動／2本指＝拡大・縮小' : ' 動画の上でなぞる＝移動／2本指＝拡大・縮小（A・Bそれぞれ）';
   cmpSizeCanvas(); cmpDraw(); cmpEnable();
@@ -4833,7 +4835,7 @@ CMP.recCancel.addEventListener('click',()=>{ CMP.recCancelFlag=true; });
 { const si=$('cmpSaveInfo'), def=si.textContent;                 // 初期の説明文以外（録画の進み具合・エラー）は、パネルを開いていても隠さない
   new MutationObserver(()=>si.classList.toggle('rec', si.textContent!==def)).observe(si,{childList:true,characterData:true,subtree:true}); }
 // パソコン：調整の項目を、動画と一緒に画面の上に固定する側へ移す（スマホはこれまでどおり下に置く）
-function cmpAdjLayout(){ const a=$('cmpAdj'); if(!a) return; if(wideMQ.matches) document.querySelector('.cmpsticky').appendChild(a); else document.querySelector('.cmpsticky').after(a); }
+function cmpAdjLayout(){ const a=$('cmpAdj'); if(!a) return; if(wideMQ.matches || CMP.layout==='over') document.querySelector('.cmpsticky').appendChild(a); else document.querySelector('.cmpsticky').after(a); }
 wideMQ.addEventListener('change',cmpAdjLayout); cmpAdjLayout();
 function cmpToStage(){                                    // 重ねた画面を、画面の上に固定される位置まで上げる
   const st=document.querySelector('.cmpsticky'); if(!st) return;
