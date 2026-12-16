@@ -276,7 +276,9 @@ body.saveopen #shootTab, body.shootopen #saveTab, body.shootopen #shootTab, body
   #cmpMain{max-width:none;margin:0;padding:12px 20px 40px 56px;display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:20px;align-items:start}
   .cmpslots{grid-template-columns:1fr}
   .cmpvid video{max-height:240px}
-  .cmpstage canvas{max-height:40vh}
+  .cmpstage canvas{max-height:58vh}
+  body[data-cmplay="over"] .cmpstage canvas{max-height:48vh}   /* 重ねる：濃さなどの調整が増える分、動画を少し低くしてスクロールを出さない */
+  .cmpsticky{overflow-y:visible}
   /* パソコン：調整の項目も、動画と一緒に画面の上に固定して、スクロールで隠れないようにする */
   .cmpsticky{max-height:100vh;overflow-y:auto}
   .cmpsticky .cmpadj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start}
@@ -357,6 +359,11 @@ body[data-cmp=adj] #cmpDrawer{transform:none;visibility:visible}
   main{max-width:none;padding:12px 20px 40px 56px;display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:20px;align-items:start}
   .col-left{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto;padding-right:2px}
   footer{max-width:none;padding:0 24px 30px}
+  /* パソコンで解析の前：説明文を省き、1行にして、画面がスクロールしないようにする（解析後は、これまでどおり表示） */
+  body:not(.cmpmode):has(#resultCard.hidden) footer{padding:0 24px 6px;margin-top:0}
+  body:not(.cmpmode):has(#resultCard.hidden) footer .disc{display:none}
+  body:not(.cmpmode):has(#resultCard.hidden) footer .ver{margin-left:14px}
+  body:not(.cmpmode):has(#resultCard.hidden) main{padding-bottom:8px}
 }
 @media (min-width:1000px) and (max-width:1399px){
   main{grid-template-columns:340px minmax(0,1fr)}
@@ -857,9 +864,9 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12.5px;color:
   </aside>
 
 <footer>
-  姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br>
-  <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a>（保存状況の確認・取り直し・削除）<br>
-  試作版 v0.35.6
+  <span class="disc">姿勢推定（画像から関節の位置を見つける技術）による<b>目安の値</b>です。診断や評価の根拠にはせず、経過を見る参考として使ってください。<br></span>
+  <a href="#" id="netManage" style="color:var(--accent)">解析データの管理</a><span class="disc">（保存状況の確認・取り直し・削除）</span><br class="disc">
+  <span class="ver">試作版 v0.35.9</span>
 </footer>
 
 <!-- ============================================================
